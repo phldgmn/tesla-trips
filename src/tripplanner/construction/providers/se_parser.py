@@ -72,7 +72,8 @@ def _parse_trafikverket_situations(
                         valid_from=valid_from,
                         valid_until=valid_until,
                         coordinates=coordinates,
-                        detour_info=message or None,
+                        detour_info=(message or "")[:500]
+                        or None,  # ConstructionZone caps at 500 chars
                         speed_limit_kmh=None,
                         affected_direction_value=deviation.get("AffectedDirectionValue"),
                     )
