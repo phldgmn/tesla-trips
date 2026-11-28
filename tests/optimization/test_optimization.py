@@ -534,7 +534,9 @@ class TestZeitbudgetBeruecksichtigtLadezeit:
         constraints = OptimizationConstraints(max_ladezeit_s=3600)
         optimizer = create_networkx_optimizer()
 
-        total_time_s = 300_000 / (110.0 * 1000 / 3600)  # reale drive_time_s, speed_limit_kmh 110 km/h, 300km
+        total_time_s = 300_000 / (
+            110.0 * 1000 / 3600
+        )  # reale drive_time_s, speed_limit_kmh 110 km/h, 300km
         buckets_ohne_laden = optimizer._estimate_max_time_buckets(
             total_time_s=total_time_s,
             total_energy_kwh=30.0,  # deutlich unter Akkukapazitaet - kein Laden noetig
@@ -914,8 +916,9 @@ class TestLadedauerVorgabe:
         assert ladehalt.target_soc_pct > ladehalt.arrival_soc_pct
 
     def test_ohne_vorgabe_weicht_ladedauer_von_der_vorgabe_ab(self) -> None:
-        """Ohne `charging_duration_specifications` berechnet der Optimierer die charge_duration wie bisher
-        automatisch - als Kontrast zum exakten Vorgabewert im anderen Test.
+        """Ohne `charging_duration_specifications` berechnet der Optimierer die
+        charge_duration wie bisher automatisch - als Kontrast zum exakten Vorgabewert im anderen
+        Test.
         """
         route, gradients, energy_results, vehicle_profile, station = self._basis_szenario()
         constraints = OptimizationConstraints(min_soc_pct=15.0, target_soc_pct=45.0)
@@ -1162,6 +1165,33 @@ class TestZwischenstoppErzwingtWartezeit:
         aufenthalt = plan.zwischenstopp_aufenthalte[0]
         assert aufenthalt.departure_time == planned_departure
         assert aufenthalt.arrival_time < planned_departure
+
+    def test_geplante_abfahrt_innerhalb_desselben_zeit_buckets_blockiert_nicht(self) -> None:
+        """A forced wait shorter than one time step must not become a self-loop.
+
+        Arrival at the waypoint is 06:42:47, the planned departure 06:45 - both
+        round to the same time bucket, which used to leave the trip stuck there
+        ("No reachable target node found").
+        """
+        route, energy_results, vehicle_profile = self._basis_szenario()
+        constraints = OptimizationConstraints(min_soc_pct=15.0, target_soc_pct=35.0)
+        departure_time = datetime(2026, 8, 30, 6, 15, 0)
+        planned_departure = datetime(2026, 8, 30, 6, 45, 0)
+
+        plan = create_networkx_optimizer().optimize(
+            route=route,
+            segments=route.segments,
+            gradients=[],
+            energy_results=energy_results,
+            charging_stations=[],
+            waypoints=[Waypoint(coordinate=(52.5, 12.5), planned_departure=planned_departure)],
+            vehicle_profile=vehicle_profile,
+            constraints=constraints,
+            start_soc_pct=80.0,
+            departure_time=departure_time,
+        )
+
+        assert plan.zwischenstopp_aufenthalte[0].departure_time == planned_departure
 
     def test_geplante_abfahrt_vor_ankunft_erzwingt_keine_wartezeit(self) -> None:
         """Liegt `planned_departure` vor der tatsaechlichen Ankunft, wird KEINE
