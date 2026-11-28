@@ -620,11 +620,7 @@ function SummaryRow({
       <td style={rightCellStyle}>{formatMinutes(totals.drivingMin)}</td>
       <td style={rightCellStyle}>{formatKwhOrDash(totals.energyKwh)}</td>
       <td style={rightCellStyle}>
-        {totals.costs.length === 0
-          ? "–"
-          : totals.costs
-              .map((c) => formatCost(c.amount, c.currency))
-              .join(" + ")}
+        <EurCost costs={totals.costs} />
       </td>
     </tr>
   );
