@@ -945,7 +945,13 @@ class StateGraphBuilder:
         if wait_time_s <= 0.0:
             return
 
-        new_time_bucket = time_to_bucket(required_departure, self.base_time, self.time_step_min)
+        # A wait shorter than one time step rounds to the current bucket; the
+        # edge would then be a self-loop on the same node key and the trip
+        # could never continue. Force the successor into the next bucket.
+        new_time_bucket = max(
+            time_to_bucket(required_departure, self.base_time, self.time_step_min),
+            current[2] + 1,
+        )
         if new_time_bucket > max_time_buckets:
             return  # Time limit exceeded
 
