@@ -659,8 +659,8 @@ class SQLiteDatabase:
         """Stores a meta value in the database.
 
         Args:
-        key: The metadata key.
-            value: Der Meta-Wert.
+            key: The metadata key.
+            value: The metadata value.
         """
         self._ensure_initialized()
         with self._connect() as conn, conn:

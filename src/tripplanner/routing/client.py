@@ -38,7 +38,7 @@ class GraphHopperClient:
 
         Args:
             base_url: Base URL des GraphHopper Servers (inkl. port, z. B. "http://localhost:8989")
-                    api_key: Optional API key for authentication
+            api_key: Optional API key for authentication
             max_attempts: Versuche bei 502/503/504 (inkl. des ersten)
             backoff_base_s: Basis des exponentiellen Backoffs (mit Jitter)
         """
@@ -88,15 +88,15 @@ class GraphHopperClient:
             points: Liste von (lat, lon) Koordinaten (mindestens 2)
             profile: GraphHopper Profilname (z. B. "car", "bike", "foot", oder benutzerdefiniert)
             elevation: Falls True, Elevation in Polyline einbeziehen
-                    details: List of requested path details
+            details: List of requested path details
                 (z. B. ["road_class", "max_speed", "average_slope", "surface"])
-                    custom_model: Optional custom_model JSON for a vehicle profile
+            custom_model: Optional custom_model JSON for a vehicle profile
 
         Returns:
             GraphHopperResponse mit decoded Polyline und Details
 
         Raises:
-                    ValueError: If less than 2 points are provided
+            ValueError: If less than 2 points are provided
             httpx.HTTPStatusError: Bei HTTP-Fehlern (4xx/5xx)
         """
         min_points = 2

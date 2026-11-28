@@ -22,7 +22,7 @@ class WindComponents(BaseModel):
     segment_index: int = Field(..., description="Nullbasierter Index dieses Segments in der Route")
     gegenwind_ms: float = Field(
         ...,
-                description="headwind/tailwind component in m/s (positive=headwind, negative=tailwind)",
+        description="headwind/tailwind component in m/s (positive=headwind, negative=tailwind)",
     )
     seitenwind_ms: float = Field(
         ..., description="crosswind-Komponente in m/s (positiv=von rechts, negativ=von links)"

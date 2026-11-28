@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 import pytest
+
 from tripplanner.geo import Coordinate
 from tripplanner.routing.models import Route, RouteSegment
 from tripplanner.weather.models import WeatherSample
@@ -66,7 +67,9 @@ def _make_segment_eta(
     return [(seg, acc) for seg in segments] or []
 
 
-def _make_sample(coordinate: Coordinate, timestamp: datetime, temperature_c: float) -> WeatherSample:
+def _make_sample(
+    coordinate: Coordinate, timestamp: datetime, temperature_c: float
+) -> WeatherSample:
     """Builds a distinguishable `WeatherSample` for interpolation/fan-out assertions."""
     return WeatherSample(
         coordinate=coordinate,
