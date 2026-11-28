@@ -53,13 +53,13 @@ describe("currency-conversion", () => {
       expect(result).toBe(50);
     });
 
-    it("falls back to the original amount when the API request fails", async () => {
+    it("converts with the built-in default rates when the API request fails", async () => {
       vi.spyOn(globalThis, "fetch").mockRejectedValue(
         new Error("network down"),
       );
       vi.spyOn(console, "error").mockImplementation(() => {});
-      const result = await convertToEUR(50, "DKK");
-      expect(result).toBe(50);
+      const result = await convertToEUR(74.6, "DKK");
+      expect(result).toBeCloseTo(10, 5);
     });
 
     it("reuses cached rates within the TTL instead of issuing a second request", async () => {

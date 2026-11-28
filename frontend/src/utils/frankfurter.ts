@@ -1,12 +1,28 @@
 /** Frankfurter API client and rate caching layer.
  *
  * Fetches exchange rates from frankfurter.dev, caches them in localStorage
- * with a 24h TTL.
+ * with a 24h TTL; falls back to `DEFAULT_RATES` when the API is unreachable.
  */
 
 const CACHE_KEY = "frankfurter_rates";
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 const FRANKFURTER_API = "https://api.frankfurter.dev/v2/rates";
+
+/** Rough EUR-based rates (1 EUR = x quote), used when the API is unreachable
+ *  (e.g. an exported trip HTML opened offline) and as the base for currencies
+ *  missing from the API response. Update occasionally; precision is not needed. */
+export const DEFAULT_RATES: Record<string, number> = {
+  EUR: 1,
+  DKK: 7.46,
+  SEK: 11,
+  NOK: 11.7,
+  CHF: 0.93,
+  GBP: 0.85,
+  PLN: 4.25,
+  CZK: 24.5,
+  HUF: 400,
+  USD: 1.1,
+};
 
 interface CachedRates {
   rates: Record<string, number>;
@@ -30,7 +46,7 @@ export async function fetchLatestRates(): Promise<Record<string, number>> {
     throw new Error(`Failed to fetch rates: ${response.status}`);
   }
   const data: RateResponse[] = await response.json();
-  const rates: Record<string, number> = { EUR: 1 };
+  const rates: Record<string, number> = { ...DEFAULT_RATES };
   for (const entry of data) {
     if (entry.quote !== entry.base) {
       rates[entry.quote] = entry.rate;
@@ -54,7 +70,16 @@ export async function getRates(): Promise<Record<string, number>> {
     // Ignore cache errors, fall through to fetch
   }
 
-  const rates = await fetchLatestRates();
+  let rates: Record<string, number>;
+  try {
+    rates = await fetchLatestRates();
+  } catch (error) {
+    console.error(
+      "Exchange rate fetch failed, using built-in defaults:",
+      error,
+    );
+    return DEFAULT_RATES; // not cached, so the next call retries the API
+  }
   try {
     localStorage.setItem(
       CACHE_KEY,
