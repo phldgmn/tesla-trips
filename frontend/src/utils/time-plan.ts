@@ -257,8 +257,10 @@ export function groupTimePlanByDay(
   const days: { dayKey: string; entries: TimePlanEntry[] }[] = [];
   for (const e of entries) {
     const iso = e.arrival ?? e.departure;
-    const dayKey = iso ? iso.slice(0, 10) : (days.at(-1)?.dayKey ?? "");
-    const last = days.at(-1);
+    const dayKey = iso
+      ? iso.slice(0, 10)
+      : (days[days.length - 1]?.dayKey ?? "");
+    const last = days[days.length - 1];
     if (last && last.dayKey === dayKey) last.entries.push(e);
     else days.push({ dayKey, entries: [e] });
   }

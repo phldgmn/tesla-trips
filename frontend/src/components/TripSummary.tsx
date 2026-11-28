@@ -22,14 +22,16 @@ import {
   findNearestFrameIndex,
 } from "../utils/timing-utils";
 import { formatShortDate, formatTime } from "../utils/datetime-utils";
-import { formatCost, formatCostOrDash } from "../utils/currency-utils";
+import { formatCost } from "../utils/currency-utils";
 import { Modal } from "./Modal";
+import { Popover } from "./Popover";
 import { groupTimePlanByDay, sumTimePlan } from "../utils/time-plan";
 import type { TimePlanTotals } from "../utils/time-plan";
 import { convertAllToEUR } from "../utils/currency-conversion";
 import type { ChargingCostByCurrency, TripSimulationResult } from "../types";
 import type { Stop } from "../types/trip-request";
 import {
+  CostBreakdown,
   TripSummaryItemCard,
   TripSummaryItemType,
 } from "./TripSummaryItemCard";
@@ -285,9 +287,18 @@ const TripSummary = forwardRef<TripSummaryRef, TripSummaryProps>(
           {formatKwhOrDash(entry.energyChargedKwh)}
         </td>
         <td style={rightCellStyle}>
-          {entry.art === "Ladehalt"
-            ? formatCostOrDash(entry.estimatedCost, entry.costCurrency)
-            : "–"}
+          <EurCost
+            costs={
+              entry.estimatedCost !== null && entry.costCurrency
+                ? [
+                    {
+                      currency: entry.costCurrency,
+                      amount: entry.estimatedCost,
+                    },
+                  ]
+                : []
+            }
+          />
         </td>
       </tr>
     );
@@ -461,7 +472,7 @@ const TripSummary = forwardRef<TripSummaryRef, TripSummaryProps>(
                   {day.entries.map(renderEntry)}
                   {days.length > 1 && (
                     <SummaryRow
-                      label={`Summe ${formatShortDate(day.entries[0].arrival ?? day.entries[0].departure)}`}
+                      label={`${formatShortDate(day.entries[0].arrival ?? day.entries[0].departure)}`}
                       totals={sumTimePlan(day.entries)}
                     />
                   )}
@@ -539,6 +550,55 @@ export function formatChargingCosts(
     .map((entry) => formatCost(entry.amount, entry.currency))
     .join(" + ");
   return `${costsLabel}${missingSuffix}`;
+}
+
+/** Cost converted to EUR; hover shows the original amounts per currency. */
+function EurCost({ costs }: { costs: ChargingCostByCurrency[] }) {
+  const [converted, setConverted] = useState<{
+    eurTotal: number;
+    breakdown: Array<{
+      currency: string;
+      originalAmount: number;
+      eurAmount: number;
+    }>;
+  } | null>(null);
+  const key = JSON.stringify(costs);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (costs.length === 0) return;
+    convertAllToEUR(costs).then(({ totalEUR, breakdown }) => {
+      if (!cancelled) setConverted({ eurTotal: totalEUR, breakdown });
+    });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+
+  if (costs.length === 0) return <>–</>;
+  if (converted === null) return <>…</>;
+  const onlyEur = costs.every((c) => c.currency === "EUR");
+  const total = <>{formatCost(converted.eurTotal, "EUR")}</>;
+  if (onlyEur) return total;
+  return (
+    <Popover
+      content={
+        <CostBreakdown
+          info={{
+            eurTotal: converted.eurTotal,
+            breakdown: converted.breakdown,
+            countMissingPricing: 0,
+            stops: [],
+          }}
+        />
+      }
+    >
+      <span style={{ cursor: "help", textDecoration: "underline dotted" }}>
+        {total}
+      </span>
+    </Popover>
+  );
 }
 
 /** Bold totals row (distance, driving time, charged energy, cost) for a day

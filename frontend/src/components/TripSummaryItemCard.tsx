@@ -45,6 +45,64 @@ export interface TripSummaryItemCardProps {
   value: number | ChargingCostInfo | FerrySegment[];
 }
 
+/** Hover content: EUR total plus per-currency "original = EUR" lines. */
+export function CostBreakdown({
+  info,
+}: {
+  info: ChargingCostInfo & { eurTotal: number };
+}) {
+  return (
+    <>
+      <div style={{ fontWeight: 600, marginBottom: "0.25rem" }}>
+        {formatCost(info.eurTotal, "EUR")}
+      </div>
+
+      {info.breakdown
+        .filter((x) => x.currency === "EUR")
+        .map((b) => (
+          <div key={b.currency} style={{ textAlign: "right" }}>
+            {formatCost(b.eurAmount, "EUR")}
+          </div>
+        ))}
+      {info.breakdown
+        .filter((x) => x.currency !== "EUR")
+        .map((b) => (
+          <div
+            key={b.currency}
+            style={{
+              display: "grid",
+              gridTemplateColumns: "1fr auto 1fr",
+              rowGap: "0.25rem",
+              columnGap: "1rem",
+              gap: "1rem",
+              alignItems: "baseline",
+            }}
+          >
+            <span style={{ textAlign: "right" }}>
+              {formatCost(b.originalAmount, b.currency)}
+            </span>
+            <span style={{ textAlign: "right" }}>=</span>
+            <span style={{ textAlign: "right" }}>
+              {formatCost(b.eurAmount, "EUR")}
+            </span>
+          </div>
+        ))}
+      {info.countMissingPricing > 0 && (
+        <div
+          style={{
+            marginTop: "0.25rem",
+            fontSize: "0.75rem",
+            opacity: 0.7,
+          }}
+        >
+          ({info.countMissingPricing} Halt
+          {info.countMissingPricing === 1 ? "" : "e"} ohne Preisdaten)
+        </div>
+      )}
+    </>
+  );
+}
+
 export function TripSummaryItemCard({ type, value }: TripSummaryItemCardProps) {
   switch (type) {
     case TripSummaryItemType.Distance:
@@ -156,56 +214,7 @@ export function TripSummaryItemCard({ type, value }: TripSummaryItemCardProps) {
 
     return (
       <Popover
-        content={
-          <>
-            <div style={{ fontWeight: 600, marginBottom: "0.25rem" }}>
-              Summe: {formatCost(info.eurTotal, "EUR")}
-            </div>
-
-            {info.breakdown
-              .filter((x) => x.currency === "EUR")
-              .map((b) => (
-                <div key={b.currency} style={{ textAlign: "right" }}>
-                  {formatCost(b.eurAmount, "EUR")}
-                </div>
-              ))}
-            {info.breakdown
-              .filter((x) => x.currency !== "EUR")
-              .map((b) => (
-                <div
-                  key={b.currency}
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "1fr auto 1fr",
-                    rowGap: "0.25rem",
-                    columnGap: "1rem",
-                    gap: "1rem",
-                    alignItems: "baseline",
-                  }}
-                >
-                  <span style={{ textAlign: "right" }}>
-                    {formatCost(b.originalAmount, b.currency)}
-                  </span>
-                  <span style={{ textAlign: "right" }}>=</span>
-                  <span style={{ textAlign: "right" }}>
-                    {formatCost(b.eurAmount, "EUR")}
-                  </span>
-                </div>
-              ))}
-            {info.countMissingPricing > 0 && (
-              <div
-                style={{
-                  marginTop: "0.25rem",
-                  fontSize: "0.75rem",
-                  opacity: 0.7,
-                }}
-              >
-                ({info.countMissingPricing} Halt
-                {info.countMissingPricing === 1 ? "" : "e"} ohne Preisdaten)
-              </div>
-            )}
-          </>
-        }
+        content={<CostBreakdown info={{ ...info, eurTotal: info.eurTotal }} />}
       >
         <span
           style={{
