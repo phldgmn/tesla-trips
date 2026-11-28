@@ -7,7 +7,13 @@
  * that is opened via a button (see `Modal`).
  */
 
-import { forwardRef, useImperativeHandle, useEffect, useState } from "react";
+import {
+  Fragment,
+  forwardRef,
+  useImperativeHandle,
+  useEffect,
+  useState,
+} from "react";
 
 import {
   estimateWaypointTimings,
@@ -18,6 +24,8 @@ import {
 import { formatShortDate, formatTime } from "../utils/datetime-utils";
 import { formatCost, formatCostOrDash } from "../utils/currency-utils";
 import { Modal } from "./Modal";
+import { groupTimePlanByDay, sumTimePlan } from "../utils/time-plan";
+import type { TimePlanTotals } from "../utils/time-plan";
 import { convertAllToEUR } from "../utils/currency-conversion";
 import type { ChargingCostByCurrency, TripSimulationResult } from "../types";
 import type { Stop } from "../types/trip-request";
@@ -255,6 +263,34 @@ const TripSummary = forwardRef<TripSummaryRef, TripSummaryProps>(
     }));
 
     const schedule = buildTimePlan(result, stops);
+    const days = groupTimePlanByDay(schedule);
+    const renderEntry = (entry: TimePlanEntry) => (
+      <tr key={entry.key}>
+        <td style={cellStyle}>
+          {entry.label.replace("Tesla Supercharger - ", "")}
+        </td>
+        <td style={cellStyle}>{formatShortDate(entry.arrival)}</td>
+        <td style={rightCellStyle}>{formatTime(entry.arrival)}</td>
+        <td style={rightCellStyle}>{formatSocOrDash(entry.arrivalSocPct)}</td>
+        <td style={cellStyle}>{formatShortDate(entry.departure)}</td>
+        <td style={rightCellStyle}>{formatTime(entry.departure)}</td>
+        <td style={rightCellStyle}>{formatSocOrDash(entry.departureSocPct)}</td>
+        <td style={rightCellStyle}>
+          {formatKmOrDash(entry.distanceSinceLastKm)}
+        </td>
+        <td style={rightCellStyle}>
+          {formatMinutesOrDash(entry.durationSinceLastMin)}
+        </td>
+        <td style={rightCellStyle}>
+          {formatKwhOrDash(entry.energyChargedKwh)}
+        </td>
+        <td style={rightCellStyle}>
+          {entry.art === "Ladehalt"
+            ? formatCostOrDash(entry.estimatedCost, entry.costCurrency)
+            : "–"}
+        </td>
+      </tr>
+    );
 
     useEffect(() => {
       let cancelled = false;
@@ -420,40 +456,20 @@ const TripSummary = forwardRef<TripSummaryRef, TripSummaryProps>(
               </tr>
             </thead>
             <tbody>
-              {schedule.map((entry) => (
-                <tr key={entry.key}>
-                  <td style={cellStyle}>
-                    {entry.label.replace("Tesla Supercharger - ", "")}
-                  </td>
-                  <td style={cellStyle}>{formatShortDate(entry.arrival)}</td>
-                  <td style={rightCellStyle}>{formatTime(entry.arrival)}</td>
-                  <td style={rightCellStyle}>
-                    {formatSocOrDash(entry.arrivalSocPct)}
-                  </td>
-                  <td style={cellStyle}>{formatShortDate(entry.departure)}</td>
-                  <td style={rightCellStyle}>{formatTime(entry.departure)}</td>
-                  <td style={rightCellStyle}>
-                    {formatSocOrDash(entry.departureSocPct)}
-                  </td>
-                  <td style={rightCellStyle}>
-                    {formatKmOrDash(entry.distanceSinceLastKm)}
-                  </td>
-                  <td style={rightCellStyle}>
-                    {formatMinutesOrDash(entry.durationSinceLastMin)}
-                  </td>
-                  <td style={rightCellStyle}>
-                    {formatKwhOrDash(entry.energyChargedKwh)}
-                  </td>
-                  <td style={rightCellStyle}>
-                    {entry.art === "Ladehalt"
-                      ? formatCostOrDash(
-                          entry.estimatedCost,
-                          entry.costCurrency,
-                        )
-                      : "–"}
-                  </td>
-                </tr>
+              {days.map((day) => (
+                <Fragment key={day.dayKey}>
+                  {day.entries.map(renderEntry)}
+                  {days.length > 1 && (
+                    <SummaryRow
+                      label={`Summe ${formatShortDate(day.entries[0].arrival ?? day.entries[0].departure)}`}
+                      totals={sumTimePlan(day.entries)}
+                    />
+                  )}
+                </Fragment>
               ))}
+              {days.length > 1 && (
+                <SummaryRow label="Gesamt" totals={sumTimePlan(schedule)} />
+              )}
             </tbody>
           </table>
         </Modal>
@@ -523,6 +539,35 @@ export function formatChargingCosts(
     .map((entry) => formatCost(entry.amount, entry.currency))
     .join(" + ");
   return `${costsLabel}${missingSuffix}`;
+}
+
+/** Bold totals row (distance, driving time, charged energy, cost) for a day
+ *  or the whole trip. */
+function SummaryRow({
+  label,
+  totals,
+}: {
+  label: string;
+  totals: TimePlanTotals;
+}) {
+  const bold = { fontWeight: 600, background: "#f3f4f6" };
+  return (
+    <tr style={bold}>
+      <td style={cellStyle} colSpan={7}>
+        {label}
+      </td>
+      <td style={rightCellStyle}>{formatKm(totals.distanceKm)}</td>
+      <td style={rightCellStyle}>{formatMinutes(totals.drivingMin)}</td>
+      <td style={rightCellStyle}>{formatKwhOrDash(totals.energyKwh)}</td>
+      <td style={rightCellStyle}>
+        {totals.costs.length === 0
+          ? "–"
+          : totals.costs
+              .map((c) => formatCost(c.amount, c.currency))
+              .join(" + ")}
+      </td>
+    </tr>
+  );
 }
 
 const headerCellStyle: React.CSSProperties = {

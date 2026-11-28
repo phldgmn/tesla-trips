@@ -217,3 +217,50 @@ export function buildTimePlan(
 
   return sorted;
 }
+
+/** Per-day (or whole-trip) totals over time plan entries. */
+export interface TimePlanTotals {
+  distanceKm: number;
+  drivingMin: number;
+  energyKwh: number;
+  costs: { currency: string; amount: number }[];
+}
+
+export function sumTimePlan(entries: TimePlanEntry[]): TimePlanTotals {
+  const costs = new Map<string, number>();
+  const totals: TimePlanTotals = {
+    distanceKm: 0,
+    drivingMin: 0,
+    energyKwh: 0,
+    costs: [],
+  };
+  for (const e of entries) {
+    totals.distanceKm += e.distanceSinceLastKm ?? 0;
+    totals.drivingMin += e.durationSinceLastMin ?? 0;
+    totals.energyKwh += e.energyChargedKwh ?? 0;
+    if (e.estimatedCost !== null && e.costCurrency !== null) {
+      costs.set(
+        e.costCurrency,
+        (costs.get(e.costCurrency) ?? 0) + e.estimatedCost,
+      );
+    }
+  }
+  totals.costs = [...costs].map(([currency, amount]) => ({ currency, amount }));
+  return totals;
+}
+
+/** Group chronologically sorted entries by calendar day of arrival (falling
+ *  back to departure; entries without any time join the previous day). */
+export function groupTimePlanByDay(
+  entries: TimePlanEntry[],
+): { dayKey: string; entries: TimePlanEntry[] }[] {
+  const days: { dayKey: string; entries: TimePlanEntry[] }[] = [];
+  for (const e of entries) {
+    const iso = e.arrival ?? e.departure;
+    const dayKey = iso ? iso.slice(0, 10) : (days.at(-1)?.dayKey ?? "");
+    const last = days.at(-1);
+    if (last && last.dayKey === dayKey) last.entries.push(e);
+    else days.push({ dayKey, entries: [e] });
+  }
+  return days;
+}
