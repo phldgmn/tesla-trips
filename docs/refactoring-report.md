@@ -39,11 +39,14 @@ Before editing any symbol, run GitNexus impact analysis as `CLAUDE.md` requires
 Any third-party feed that returns `<img src=x onerror=…>` can run script in the app's origin.
 
 **How to fix.**
+
 1. Add `frontend/src/utils/html-escape.ts`:
+
    ```ts
    const MAP: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
    export const escapeHtml = (s: unknown): string => String(s ?? "").replace(/[&<>"']/g, (c) => MAP[c]);
    ```
+
 2. In `popups.ts`, wrap every value that isn't a constant with `escapeHtml(...)`: `stop.name`, `title`, `heading`, `value` in the row mapper, and `detourNotice`. Escape in the shared row renderer (`<td>${escapeHtml(value)}</td>`) so later callers stay covered.
 3. Better long term: build popups as DOM nodes and use `Popup.setDOMContent()`, since `popups.ts:100` already does this for one case. Set text through `textContent` only.
 4. Add a Vitest case to `tests/unit/construction-zone-popup.test.ts` that feeds `detourNotice: "<img src=x onerror=alert(1)>"` and asserts the output contains `&lt;img`.
@@ -54,12 +57,15 @@ Any third-party feed that returns `<img src=x onerror=…>` can run script in th
 **Problem.** `src/tripplanner/trip_input/api.py:156-162, 233-242, 437-456` put `str(e)` directly in `HTTPException.detail`. That can expose file paths, SQL, upstream URLs, and parser internals. The catch-all at `:452` returns the message of any exception.
 
 **How to fix.**
+
 1. Keep the logging (`logger.exception(...)`), but return a generic message plus a correlation id:
+
    ```python
    error_id = uuid.uuid4().hex[:12]
    logger.exception("Simulation failed [%s]", error_id)
    raise HTTPException(500, detail=f"Simulation fehlgeschlagen (Fehler-ID {error_id})") from e
    ```
+
 2. Only `ValueError` from the domain layer ("route not feasible") carries a user-facing message. Create a dedicated `class TripInfeasibleError(ValueError)` in `trip_input/models.py`, raise it where the message is intended for users, and pass through only that type's text. Treat other `ValueError`s as 500 errors.
 3. Delete `extra={"traceback": traceback.format_exc()}` (`api.py:454`). `logger.exception` already records the traceback.
 4. Update the `tests/trip_input/test_api.py` assertions that match on the old `detail` text.
@@ -67,18 +73,22 @@ Any third-party feed that returns `<img src=x onerror=…>` can run script in th
 ## 3. Unbounded / unvalidated `/trips` input — Priority 28
 
 **Problem.** `trip_input/schemas/request.py`:
+
 - Coordinates (`:15`, `:58-59`, bbox fields) are `tuple[float, float]` with no range check. NaN and ±inf are accepted.
 - `zwischenstopps` (`:60`) has no length limit. A 10k-waypoint request fans out into routing, weather, and elevation calls, and the optimizer graph grows accordingly, which makes a cheap DoS.
 - Time fields (`abfahrtszeit`, `geplante_abfahrt`, `abfahrt`, `ankunft`) are `str` and get parsed later in the pipeline, so format errors surface deep inside it.
 - `praeferenzen: dict[str, object]` (`:98`) is an untyped bag.
 
 **How to fix.**
+
 1. Define reusable annotated types:
+
    ```python
    Lat = Annotated[float, Field(ge=-90, le=90, allow_inf_nan=False)]
    Lon = Annotated[float, Field(ge=-180, le=180, allow_inf_nan=False)]
    LatLon = tuple[Lat, Lon]
    ```
+
    Replace every `tuple[float, float]` in the request schemas with `LatLon`.
 2. `zwischenstopps: list[WaypointAPI] = Field(default_factory=list, max_length=25)`. Also bound `ladedauer_vorgaben`, `faehr_*` lists, and `ladeleistung_kw` (`le=350`).
 3. Change the time fields to `AwareDatetime` and remove the manual parsing downstream (search for `fromisoformat` in `trip_input/`).
@@ -91,25 +101,30 @@ Any third-party feed that returns `<img src=x onerror=…>` can run script in th
 **Problem.** `docker-compose.yml` publishes `"8989:8989"` and `"8081:8080"`, which are reachable from the LAN. The tile server also runs `--cors=*`. The `pmtiles` image uses the `:latest` tag.
 
 **How to fix.**
+
 1. Bind to loopback: `"127.0.0.1:8989:8989"` and `"127.0.0.1:8081:8080"`.
 2. Change `--cors=*` to `--cors=http://localhost:3000`.
 3. Pin `protomaps/go-pmtiles` to an explicit version, and ideally to a digest (`@sha256:…`).
 4. Add a compose `healthcheck` for GraphHopper. `run.sh`'s `graphhopper_health` reads `.State.Health.Status`, which returns nothing when no healthcheck is defined:
+
    ```yaml
    healthcheck:
      test: ["CMD", "wget", "-qO-", "http://localhost:8989/health"]
      interval: 15s
      retries: 240
    ```
+
 5. Make sure `run.sh` starts uvicorn with `--host 127.0.0.1` (the default; add it explicitly).
 
 ## 5. Event-loop blocking — Priority 32
 
 **Problem.**
+
 - `trip_input/pipeline.py:377`: `optimizer.optimize(...)` (NetworkX graph build and search, CPU-bound, called up to N times inside the convergence loop) runs synchronously inside `async def _step_8_optimize_charging_plan`. While it runs, every other request, including `/health`, stalls.
 - `weather/providers/composite.py:176, 261`: `TTLCache.get`/`set` open a new SQLite connection **per sample** synchronously inside async code. Each call runs connect, a WAL pragma, a query, and close.
 
 **How to fix.**
+
 1. Offload the optimizer: `return await asyncio.to_thread(optimizer.optimize, ...)`. Check first that the optimizer holds no shared mutable state (run `context` on `NetworkXOptimizer`). If profiling shows GIL contention, move it to a module-level `ProcessPoolExecutor` created in `_lifespan` and shut down there. Inputs must be picklable Pydantic models.
 2. For `TTLCache`:
    - Add bulk methods `get_many(keys) -> dict` and `set_many(items)` that use one connection and `executemany`.
@@ -120,11 +135,13 @@ Any third-party feed that returns `<img src=x onerror=…>` can run script in th
 ## 6. Global charging provider alongside DI — Priority 21
 
 **Problem.** `/trips` gets its provider from `app.state.providers` (built in `_lifespan`). The `/superchargers*` endpoints call `get_all_charging_stations()` and similar functions, which use a separate lazily created module global `_DEFAULT_PROVIDER` (`charging_infrastructure/charging_infrastructure.py:24, 41, 98-100`). As a result:
+
 - There are two SQLite connections and two browser/HTTP clients, and the global one is never closed on shutdown.
 - `assert isinstance(...)` (`:100`) is the only type guard.
 - Tests have to monkeypatch the global instead of using `dependency_overrides`.
 
 **How to fix.**
+
 1. Rewrite the supercharger endpoints in `api.py` to take `charging: ChargingStationProvider = Depends(get_charging_provider)`.
 2. Move `refresh_supercharger_station` and the pricing-refresh functions onto `TeslaChargingStationProvider` as methods, or make them take the provider as their first argument.
 3. Keep the `init_charging_infrastructure` / `get_all_charging_stations` functions only for the CLI (`cli_charger.py`). Have them build a provider inside a context manager (`with provider_session() as p:`) so the CLI also closes resources.
@@ -135,6 +152,7 @@ Any third-party feed that returns `<img src=x onerror=…>` can run script in th
 **Problem.** `POST /superchargers/{slug}/refresh` and `/refresh-pricing` start a headless Chromium (nodriver) or curl_cffi session against tesla.com for each call. The endpoints have no authentication, no rate limit, and no concurrency cap. Repeated calls can exhaust memory, start many browser processes, and get the host IP blocked by Akamai (see the HTTP 429 entries in `charger_debug.log`).
 
 **How to fix.**
+
 1. Put an `asyncio.Semaphore(1)` on the provider's refresh path so only one browser fetch runs at a time.
 2. Add per-slug cooldowns: before scraping, check `get_pricing_recency`/`last_refresh`. If the data is fresher than N minutes, return the cached value with an `X-Cache: HIT` header.
 3. Validate `slug` with `Path(pattern=r"^[a-z0-9-]{1,100}$")`.
@@ -143,12 +161,14 @@ Any third-party feed that returns `<img src=x onerror=…>` can run script in th
 ## 8. Unreachable shim modules — Priority 25
 
 **Problem.** Each of these directories contains both `x.py` and an `x/` package:
+
 - `construction/providers.py` + `construction/providers/`
 - `charging_infrastructure/providers.py` + `charging_infrastructure/providers/`
 
 Python always resolves the **package**, so both `providers.py` files are dead code. Their docstrings claim to preserve imports, which misleads readers, and editing them has no effect. (`charging_infrastructure/client.py` → `clients/` has a different name and does work.)
 
 **How to fix.**
+
 1. Confirm that the package `__init__.py` already re-exports every name listed in the shim's `__all__`, including `_parse_wkt_line`, `_parse_wkt_point`, and `_parse_trafikverket_situations`, which tests import.
 2. `git rm src/tripplanner/construction/providers.py src/tripplanner/charging_infrastructure/providers.py`.
 3. Run `uv run pytest -m "not integration"` and `uv run hk check --all`.
@@ -160,6 +180,7 @@ Python always resolves the **package**, so both `providers.py` files are dead co
 **Problem.** There are 32 `except Exception` sites. Most are in the scraping clients (`clients/nodriver.py` ×10, `human_flow.py` ×3), `elevation/providers.py` ×4, `elevation/tile_cache.py` ×3, and `database.py` ×2. Many swallow the error silently, which hides bugs such as `AttributeError`/`TypeError` behind "no data" results.
 
 **How to fix, per site:**
+
 1. Narrow the clause to the real failure types: `httpx.HTTPError`, `sqlite3.Error`, `rasterio.errors.RasterioError`, `OSError`, `asyncio.TimeoutError`, `json.JSONDecodeError`, `pydantic.ValidationError`.
 2. When a broad catch really is needed (for example, best-effort browser cleanup in `nodriver.py:274-316`), keep it but log `logger.debug("…", exc_info=True)` and add a `# noqa: BLE001 — reason` comment.
 3. `database.py:286, 392` roll back a transaction. Replace them with `with self._conn:` (the sqlite3 context manager commits or rolls back automatically) and let the exception propagate.
@@ -171,10 +192,12 @@ Python always resolves the **package**, so both `providers.py` files are dead co
 **Problem.** There are 22 `assert` statements in `src/`, for example `database.py:74` and `charging_infrastructure.py:100`. Running with `python -O` strips them, and when they fail they raise an uninformative `AssertionError`.
 
 **How to fix.** Replace each with an explicit check:
+
 ```python
 if self._conn is None:
     raise RuntimeError("SuperchargerDatabase not initialized; call initialize() first")
 ```
+
 If an assert exists only to narrow a type for mypy, use a private helper `def _require_conn(self) -> sqlite3.Connection`. Enable ruff `S101` for `src/` only; `tests/*` is already excluded from `D`, so add `S101` there too.
 
 ## 11. SQLite connection thread safety — Priority 24
@@ -182,6 +205,7 @@ If an assert exists only to narrow a type for mypy, use a private helper `def _r
 **Problem.** `charging_infrastructure/database.py:73` opens one long-lived `sqlite3.Connection` with the default `check_same_thread=True`. The pricing and refresh code paths already use `asyncio.to_thread`. If any DB call ends up on a worker thread, it raises `ProgrammingError`. If `check_same_thread` is disabled without a lock, concurrent writes can corrupt transaction state.
 
 **How to fix.**
+
 1. Pick one model and document it in the class docstring:
    - **(Recommended)** Open a connection per operation, as `cache/store.py` already does. Add a `@contextmanager def _connect(self)` that sets pragmas and `row_factory`.
    - Or use `check_same_thread=False` plus a `threading.Lock` around every public method.
@@ -193,6 +217,7 @@ If an assert exists only to narrow a type for mypy, use a private helper `def _r
 **Problem.** `routing/client.py` makes single-shot calls with no retry, so a transient 503 or a connection reset while GraphHopper warms up fails the whole trip. Each iteration of the convergence loop re-routes, which multiplies the exposure.
 
 **How to fix.**
+
 1. Configure `httpx.AsyncHTTPTransport(retries=2)` in the client constructor. This retries connection errors only.
 2. Add a small `_with_retry` helper for idempotent 502/503/504 responses (3 attempts, exponential backoff with jitter). Don't retry 4xx.
 3. Set explicit `httpx.Timeout(connect=3, read=60)` values. Long routes with `ch.disable=True` can be slow.
@@ -203,6 +228,7 @@ If an assert exists only to narrow a type for mypy, use a private helper `def _r
 **Problems.** `pyproject.toml` has only lower bounds. `uv.lock` mitigates this locally, but CI runs `uv sync` without `--locked`. GitHub Actions use mutable tags (`@v4`, `@v2`). There is no vulnerability scanning. `nodriver` and `curl-cffi` are heavy runtime dependencies even for the API-only path.
 
 **How to fix.**
+
 1. In CI, use `uv sync --locked` so a stale lockfile fails the build.
 2. Pin actions to commit SHAs (`actions/checkout@<sha> # v4`) and add Dependabot (`.github/dependabot.yml`) for `pip`, `npm`, `github-actions`, and `docker`.
 3. Add jobs for `uvx pip-audit` (or `uv run pip-audit`) and `npm audit --omit=dev --audit-level=high`.
@@ -215,6 +241,7 @@ If an assert exists only to narrow a type for mypy, use a private helper `def _r
 **Problem.** `charger_debug.log` is tracked. It holds raw WAF challenge tokens, timestamps, and request URLs, and grows with every scrape run. `.gitignore` has no `*.log` rule.
 
 **How to fix.**
+
 1. `git rm --cached charger_debug.log`, then add `*.log` to `.gitignore`.
 2. Change `_debug_log` in `charging_infrastructure/clients/common.py` to write under `.run/` or `$TRIPPLANNER_CACHE_DIR/logs/` (both ignored) by default, and truncate response bodies to about 200 bytes.
 3. Add `check-added-large-files` and a `*.log` block to `hk.pkl` pre-commit.
@@ -230,6 +257,7 @@ If an assert exists only to narrow a type for mypy, use a private helper `def _r
 **Problem.** `TripPlannerForm.tsx` is 2,107 lines and `MapVisualization.tsx` is 1,014. `docs/plans/2026-08-29-large-file-decomposition.md` already covers the backend side.
 
 **How to fix.** Extend that plan with a frontend phase:
+
 1. Move form state into a `useTripPlannerState` hook (reducer plus `persistent-state.ts`).
 2. Split the form into sections (`RouteSection`, `VehicleSection`, `FerrySection`, `ChargingOverridesSection`) under `components/TripPlannerForm/sections/`, re-exported from `index.ts`.
 3. In `MapVisualization.tsx`, extract one hook per layer (`useRouteLayer`, `useChargingStopMarkers`, `useConstructionZoneMarkers`, `useSuperchargerLayer`), each owning its `useEffect` and cleanup.

@@ -3,6 +3,7 @@
 import math
 
 import pytest
+
 from tripplanner.geo import Coordinate, bearing_deg, geodesic_length_m, haversine_distance_m
 
 BERLIN: Coordinate = (52.5200, 13.4050)

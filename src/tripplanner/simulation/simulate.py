@@ -309,7 +309,7 @@ def simulate_trip(  # noqa: PLR0913, PLR0917, PLR0912, PLR0915
         if seg_idx not in energy_map:
             raise ValueError(f"Kein Energy-Ergebnis fuer Segment {seg_idx}")
 
-# Weather data per segment for the route hover display in the frontend
+    # Weather data per segment for the route hover display in the frontend
     # (``simulationFrame.temperature_c`` etc., see ``buildRouteHoverText`` in
     # ``popups.ts``) - independent of the vehicle state (DRIVE/CHARGE/PAUSE)
     # zugeordnet, da sie nur die Position beschreiben, nicht die Fahrt.
@@ -428,11 +428,11 @@ def simulate_trip(  # noqa: PLR0913, PLR0917, PLR0912, PLR0915
 
     while current_time_s <= end_time_s + 1e-6:
         # Aktuellen Ladehalt/Zwischenstopp-Aufenthalt bestimmen und zugleich
-    # the elapsed time during stops/stays up to the
-    # current timestamp (for already completed
-    # completely, for the ongoing proportionally). A charging stop and a
-    # waypoint stay never overlap in time (the same
-    # trip cannot be in two places at the same time.
+        # the elapsed time during stops/stays up to the
+        # current timestamp (for already completed
+        # completely, for the ongoing proportionally). A charging stop and a
+        # waypoint stay never overlap in time (the same
+        # trip cannot be in two places at the same time.
         aktueller_ladehalt = None
         aktueller_aufenthalt = None
         stationaer_elapsed_before_now_s = 0.0
@@ -452,9 +452,9 @@ def simulate_trip(  # noqa: PLR0913, PLR0917, PLR0912, PLR0915
                 aktueller_aufenthalt = aufenthalt
                 rel_ankunftszeit_s = rel_ankunft
 
-    # Distance traveled/segment index based on the already elapsed
-    # pure drive_time_s, resolved via the ACTUAL per-segment
-    # different speed (see ``_find_segment_for_time``) -
+        # Distance traveled/segment index based on the already elapsed
+        # pure drive_time_s, resolved via the ACTUAL per-segment
+        # different speed (see ``_find_segment_for_time``) -
         # nicht ueber eine einzige Durchschnittsgeschwindigkeit der gesamten
         # Reise, sonst "hinkt" die Positions-/SoC-Schaetzung nach einem
         # Ladehalt der tatsaechlichen segment-Grenze hinterher (Ladehalt-time

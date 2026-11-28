@@ -10,6 +10,7 @@ from __future__ import annotations
 from datetime import datetime
 
 import pytest
+
 from tripplanner.routing.client import GraphHopperClient
 from tripplanner.routing.ferries import detect_ferries
 from tripplanner.routing.providers import GraphHopperRoutingProvider

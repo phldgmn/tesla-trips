@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+
 from tripplanner.charging_infrastructure.charging_infrastructure import provider_session
 from tripplanner.charging_infrastructure.providers import (
     LocalFileChargingStationProvider,

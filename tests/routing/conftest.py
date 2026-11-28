@@ -7,6 +7,7 @@ from datetime import datetime
 from pathlib import Path
 
 import pytest
+
 from tripplanner.routing.models import GraphHopperResponse
 from tripplanner.trip_input.models import TripRequest, VehicleProfile, Waypoint
 

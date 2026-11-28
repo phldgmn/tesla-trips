@@ -24,6 +24,7 @@ _DEFAULT_SNAPSHOT_PATH = (
     Path(__file__).resolve().parent.parent.parent.parent / "data" / "supercharger_snapshot.json"
 )
 
+
 @contextmanager
 def provider_session(
     data_path: Path | None = None,

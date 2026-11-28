@@ -8,6 +8,7 @@ from datetime import datetime
 
 import httpx
 import pytest
+
 from tripplanner.geo import Coordinate
 from tripplanner.weather.models import WeatherQuery
 from tripplanner.weather.providers import SmhiProvider

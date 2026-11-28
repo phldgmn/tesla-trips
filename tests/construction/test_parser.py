@@ -5,6 +5,7 @@ from datetime import datetime
 from pathlib import Path
 
 import pytest
+
 from tripplanner.construction.models import Land
 from tripplanner.construction.parser import (
     _delay_band_to_speed,

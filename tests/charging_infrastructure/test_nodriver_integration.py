@@ -20,6 +20,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
+
 from tripplanner.charging_infrastructure.client import (
     CurlError,
     NodriverBrowserFetcher,

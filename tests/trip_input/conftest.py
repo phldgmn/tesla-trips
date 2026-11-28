@@ -10,6 +10,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 import pytest
+
 from tripplanner.trip_input.models import VehicleProfile, Waypoint
 from tripplanner.trip_input.schemas.request import VehicleProfileAPI
 

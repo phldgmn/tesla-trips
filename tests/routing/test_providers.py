@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import polyline
 import pytest
+
 from tripplanner.routing.models import GraphHopperPath, GraphHopperResponse
 from tripplanner.routing.providers import GraphHopperRoutingProvider
 from tripplanner.trip_input.models import FerryExclusion, TripRequest

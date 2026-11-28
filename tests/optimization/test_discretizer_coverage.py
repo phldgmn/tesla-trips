@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 
 import pytest
+
 from tripplanner.optimization.discretizer import (
     bucket_to_soc,
     bucket_to_time,

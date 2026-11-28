@@ -21,6 +21,7 @@ from datetime import UTC, datetime
 
 import pytest
 from fastapi.testclient import TestClient
+
 from tripplanner.charging_infrastructure import FakeChargingStationProvider
 from tripplanner.construction.providers import (
     ConstructionProviderConfig,

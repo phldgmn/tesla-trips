@@ -9,6 +9,7 @@ Testfälle gemäß Plan Abschnitt 6:
 from datetime import datetime, timedelta
 
 import pytest
+
 from tripplanner.geo import Coordinate
 from tripplanner.weather.models import OpenMeteoResponse, WeatherQuery, WeatherSample
 from tripplanner.weather.providers import (

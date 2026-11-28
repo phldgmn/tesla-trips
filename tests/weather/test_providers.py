@@ -10,6 +10,7 @@ from typing import Any
 
 import httpx
 import pytest
+
 from tripplanner.geo import Coordinate
 from tripplanner.weather.models import OpenMeteoResponse, WeatherQuery, WeatherSample
 from tripplanner.weather.providers import (

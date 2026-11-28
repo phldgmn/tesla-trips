@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+
 from tripplanner.battery import compute_charge_duration, interpolate_charging_power
 from tripplanner.battery.models import (
     ChargingCurve,

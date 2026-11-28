@@ -21,6 +21,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 import httpx
+
 from tripplanner.construction import matching
 from tripplanner.construction.parser import DATEXIIConstructionZoneInternal
 from tripplanner.construction.providers import (

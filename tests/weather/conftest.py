@@ -8,6 +8,7 @@ Fixtures für das weather-Modul:
 from datetime import datetime
 
 import pytest
+
 from tripplanner.geo import Coordinate
 from tripplanner.weather.models import WeatherSample
 

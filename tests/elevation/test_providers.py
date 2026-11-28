@@ -11,6 +11,7 @@ from types import ModuleType
 
 import pytest
 import rasterio
+
 from tripplanner.elevation.elevation import calculate_horizontal_distance
 from tripplanner.elevation.providers import CopernicusDEMDataSource, FakeDataSource
 

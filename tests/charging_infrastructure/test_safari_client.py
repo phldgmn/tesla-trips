@@ -8,6 +8,7 @@ from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
+
 from tripplanner.charging_infrastructure.client import CurlError, SafariTeslaClient
 from tripplanner.charging_infrastructure.clients.safari import (
     _build_fetch_script,

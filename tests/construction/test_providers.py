@@ -2,6 +2,7 @@
 
 import pytest
 from pydantic import ValidationError
+
 from tripplanner.construction.models import (
     ClosureType,
     ConstructionZone,

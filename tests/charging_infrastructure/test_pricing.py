@@ -6,6 +6,7 @@ import json
 from datetime import UTC, datetime
 
 import pytest
+
 from tripplanner.charging_infrastructure.models import ChargingPricingTier
 from tripplanner.charging_infrastructure.pricing import (
     PricingParseError,

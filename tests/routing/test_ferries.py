@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+
 from tripplanner.routing.ferries import FERRY_BUFFER_DEG, detect_ferries
 from tripplanner.routing.models import Route, RouteSegment
 

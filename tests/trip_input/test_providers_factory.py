@@ -13,6 +13,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+
 from tripplanner.trip_input import providers_factory as providers_factory_module
 from tripplanner.trip_input.providers_factory import (
     ProductionProviders,

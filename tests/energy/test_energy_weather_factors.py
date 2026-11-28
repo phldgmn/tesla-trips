@@ -9,6 +9,7 @@ from __future__ import annotations
 from datetime import datetime
 
 import pytest
+
 from tripplanner.energy.energy import calculate_segment_consumption
 from tripplanner.energy.models import VehicleEnergyParameters
 from tripplanner.weather.models import WeatherSample

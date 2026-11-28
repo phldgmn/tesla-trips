@@ -6,6 +6,7 @@ from datetime import timedelta
 from typing import Final
 
 import pytest
+
 from tripplanner.charging_infrastructure.models import (
     ChargingStation,
     ConnectorType,

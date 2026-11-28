@@ -15,6 +15,7 @@ from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock
 
 import pytest
+
 from tripplanner.construction.models import ClosureType, ConstructionZone, Land
 from tripplanner.elevation.models import SegmentGradient
 from tripplanner.energy.energy import (

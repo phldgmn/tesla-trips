@@ -408,9 +408,7 @@ class CopernicusDEMDataSource:
                     return 0.0
                 value = dataset.read(1, window=Window(col, row, 1, 1))[0, 0]
             except (RasterioError, OSError, IndexError, ValueError):
-                logger.warning(
-                    "DEM range request for (%s, %s) failed - fallback 0.0 m", lat, lon
-                )
+                logger.warning("DEM range request for (%s, %s) failed - fallback 0.0 m", lat, lon)
                 return 0.0
             value_f = float(value)
             if dataset.nodata is not None and value_f == dataset.nodata:
@@ -502,9 +500,7 @@ class CopernicusDEMDataSource:
             try:
                 data = dataset.read(1)
             except (RasterioError, OSError, ValueError):
-                logger.warning(
-                    "DEM tile raster for (%s, %s) could not be read", lat, lon
-                )
+                logger.warning("DEM tile raster for (%s, %s) could not be read", lat, lon)
                 return None
 
             raster_data = b"".join(struct.pack("<f", float(v)) for v in data.flatten())

@@ -25,9 +25,10 @@ from urllib.parse import parse_qs, urlparse
 import httpx
 import polyline
 import pytest
-import tripplanner.trip_input.pipeline as trip_pipeline
 from fastapi import params as fastapi_params
 from fastapi.testclient import TestClient
+
+import tripplanner.trip_input.pipeline as trip_pipeline
 from tripplanner.charging_infrastructure import (
     CachedPricing,
     FakeChargingStationProvider,

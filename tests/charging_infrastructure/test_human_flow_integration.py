@@ -18,6 +18,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
+
 from tripplanner.charging_infrastructure.client import (
     NodriverBrowserFetcher,
     NodriverHumanFlowTeslaClient,

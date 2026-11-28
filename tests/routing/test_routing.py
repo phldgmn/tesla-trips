@@ -6,6 +6,7 @@ from datetime import timedelta
 
 import pytest
 from pydantic import ValidationError
+
 from tripplanner.routing.models import FerrySegment, Route, RouteSegment
 from tripplanner.routing.providers import FakeRoutingProvider
 from tripplanner.trip_input.models import TripRequest

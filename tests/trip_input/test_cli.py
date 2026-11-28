@@ -9,6 +9,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from pydantic import ValidationError
+from typer.testing import CliRunner
+
 from tripplanner.charging_infrastructure.client import TeslaLocationsClient
 from tripplanner.charging_infrastructure.providers import (
     FakeChargingStationProvider,
@@ -21,7 +23,6 @@ from tripplanner.routing.providers import FakeRoutingProvider
 from tripplanner.trip_input.cli import app, parse_coord, parse_waypoint
 from tripplanner.trip_input.providers_factory import ProductionProviders
 from tripplanner.weather.providers import FakeWeatherProvider
-from typer.testing import CliRunner
 
 runner = CliRunner()
 

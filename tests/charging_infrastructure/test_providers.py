@@ -9,6 +9,7 @@ from typing import Any
 from unittest.mock import AsyncMock, call
 
 import pytest
+
 from tripplanner.charging_infrastructure.client import (
     SuperchargeInfoClient,
     TeslaLocationsClient,

@@ -6,6 +6,7 @@ import asyncio
 from datetime import datetime
 
 import pytest
+
 from tripplanner.charging_infrastructure.models import ChargingStation, ConnectorType, StallType
 from tripplanner.elevation import ElevationProvider
 from tripplanner.elevation.providers import FakeDataSource

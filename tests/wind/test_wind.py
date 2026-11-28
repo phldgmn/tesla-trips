@@ -20,6 +20,7 @@ from __future__ import annotations
 import math
 
 import pytest
+
 from tripplanner.routing.models import RouteSegment
 from tripplanner.weather.models import WeatherSample
 from tripplanner.wind import compute_wind_components, compute_wind_components_for_route

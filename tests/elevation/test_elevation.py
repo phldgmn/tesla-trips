@@ -6,6 +6,7 @@ from collections import OrderedDict
 
 import pytest
 import rasterio
+
 from tripplanner.elevation.elevation import ElevationProvider, calculate_horizontal_distance
 from tripplanner.elevation.models import ElevationPoint
 from tripplanner.elevation.providers import CopernicusDEMDataSource, FakeDataSource

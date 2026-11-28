@@ -17,6 +17,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
 import pytest
+
 from tripplanner.cache.store import TTLCache
 from tripplanner.construction import matching
 from tripplanner.construction.models import (
@@ -336,9 +337,7 @@ class TestMapClosureType:
         assert matching.map_closure_type("fullyClosed") == ClosureType.FULLY_CLOSED
         assert matching.map_closure_type("partiallyClosed") == ClosureType.PARTIALLY_CLOSED
         assert matching.map_closure_type("laneClosed") == ClosureType.LANE_CLOSED
-        assert (
-            matching.map_closure_type("temporarySpeedLimit") == ClosureType.TEMPORARY_SPEED_LIMIT
-        )
+        assert matching.map_closure_type("temporarySpeedLimit") == ClosureType.TEMPORARY_SPEED_LIMIT
         assert matching.map_closure_type("detrourRequired") == ClosureType.DETOUR_REQUIRED
 
     def test_unknown_xsi_type_defaults_to_partially_closed(self) -> None:

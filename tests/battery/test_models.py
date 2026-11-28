@@ -29,6 +29,7 @@ import time
 
 import pytest
 from scipy.interpolate import PchipInterpolator
+
 from tripplanner.battery.models import ChargingCurve, InterpolationMethod, LadekurveReferenz
 
 

@@ -11,6 +11,7 @@ from datetime import UTC, datetime, timedelta
 
 import networkx as nx
 import pytest
+
 from tripplanner.battery.models import LadekurveReferenz
 from tripplanner.charging_infrastructure.models import (
     ChargingStation,

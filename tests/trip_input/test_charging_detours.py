@@ -5,6 +5,7 @@ from datetime import datetime
 
 import httpx
 import pytest
+
 from tripplanner.charging_infrastructure.models import (
     ChargingStation,
     ConnectorType,

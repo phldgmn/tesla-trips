@@ -13,6 +13,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import httpx
 import pytest
+
 from tripplanner.construction.models import ClosureType, Land
 from tripplanner.construction.providers_de_datexii import (
     NRW_ARBEITSSTELLEN_KD_URL,

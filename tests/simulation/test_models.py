@@ -10,6 +10,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 import pytest
+
 from tripplanner.simulation import SimulationFrame, TripState
 from tripplanner.simulation.models import ChargingCostByCurrency, ChargingStopSummary
 

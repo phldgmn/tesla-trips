@@ -16,6 +16,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import httpx
 import pytest
+
 from tripplanner.construction.matching import build_strtree, nearest_segment_index
 from tripplanner.construction.models import ClosureType, Land
 from tripplanner.construction.providers_de_autobahn import (
