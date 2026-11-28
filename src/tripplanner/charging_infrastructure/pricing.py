@@ -47,10 +47,14 @@ _NEXT_DATA_RE = re.compile(
 # Currency token (ISO-4217 code or symbol) + amount + unit, e.g. "SEK 3.79/kWh",
 # "$0.36 / kWh", "€0,45/min idle". Matches the rendered price format documented
 # in docs/Tesla-Supercharger-Detail-Scraping.md.
-_RATE_RE = re.compile(r"([A-Z]{2,3}|\$|€|£)\s*([0-9]+(?:[.,][0-9]+)?)\s*/\s*(kWh|min)")
+# de_DE pages put the currency after the amount ("0,26 €/kWh"), so both orders match.
+_RATE_RE = re.compile(
+    r"(?:([A-Z]{2,3}|\$|€|£)\s*([0-9]+(?:[.,][0-9]+)?)|([0-9]+(?:[.,][0-9]+)?)\s*([A-Z]{2,3}|\$|€|£))"
+    r"\s*/\s*(kWh|min)"
+)
 
 _TIME_WINDOW_RE = re.compile(
-    r"(\d{1,2}:\d{2}\s*[AP]M)\s*-\s*(\d{1,2}:\d{2}\s*[AP]M)", re.IGNORECASE
+    r"(\d{1,2}:\d{2}(?:\s*[AP]M)?)\s*-\s*(\d{1,2}:\d{2}(?:\s*[AP]M)?)", re.IGNORECASE
 )
 
 _CURRENCY_SYMBOLS: dict[str, str] = {"$": "USD", "€": "EUR", "£": "GBP"}
@@ -123,7 +127,8 @@ def _parse_tier(entry: dict[str, Any]) -> Iterator[ChargingPricingTier]:
         parsed_rate = _RATE_RE.search(rate_text)
         if parsed_rate is None:
             continue
-        currency_token, amount_str, unit_str = parsed_rate.groups()
+        cur_a, amt_a, amt_b, cur_b, unit_str = parsed_rate.groups()
+        currency_token, amount_str = (cur_a, amt_a) if cur_a else (cur_b, amt_b)
         currency = _CURRENCY_SYMBOLS.get(currency_token, currency_token)
         try:
             amount = float(amount_str.replace(",", "."))
@@ -198,7 +203,7 @@ def _find_idle_fee_text(entry: dict[str, Any]) -> str | None:
         for key, value in node.items():
             if not isinstance(value, str) or not value.strip():
                 continue
-            if "idle" in key.lower() or "idle" in value.lower():
+            if "label" not in key.lower() and ("idle" in key.lower() or "idle" in value.lower()):
                 return value.strip()
     return None
 
@@ -260,11 +265,11 @@ _MIDDAY_HOUR = 12
 
 
 def _parse_clock(label: str) -> dt_time:
-    """Parses a `"H:MM AM/PM"` clock string into a `time`."""
-    match = re.match(r"\s*(\d{1,2}):(\d{2})\s*([AP]M)\s*$", label, re.IGNORECASE)
+    """Parses a `"H:MM AM/PM"` or 24h `"HH:MM"` clock string into a `time`."""
+    match = re.match(r"\s*(\d{1,2}):(\d{2})\s*([AP]M)?\s*$", label, re.IGNORECASE)
     if match is None:
         raise ValueError(f"unrecognized time format: {label!r}")
-    hour, minute, meridiem = int(match[1]), int(match[2]), match[3].upper()
+    hour, minute, meridiem = int(match[1]), int(match[2]), (match[3] or "").upper()
     if meridiem == "PM" and hour != _MIDDAY_HOUR:
         hour += _MIDDAY_HOUR
     if meridiem == "AM" and hour == _MIDDAY_HOUR:

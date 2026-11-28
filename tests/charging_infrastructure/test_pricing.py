@@ -32,6 +32,31 @@ def _charger_pricing_html(charger_pricing: list[dict[str, object]]) -> str:
 class TestParsePricingTiers:
     """Tests für `parse_pricing_tiers`."""
 
+    def test_parses_de_de_page_shape(self) -> None:
+        """de_DE pages: amount before currency, 24h windows, `idleLabel` is no fee."""
+        html = _charger_pricing_html(
+            [
+                {
+                    "chargingLabel": "Ladegebühren für Tesla-Besitzer",
+                    "idleFee": None,
+                    "idleLabel": "Blockiergebühren (bis zu)",
+                    "pricingDetails": [
+                        {"label": "09:00 - 22:00", "rate": "0,47 €/kWh"},
+                        {"label": "22:00 - 09:00", "rate": "0,26 €/kWh"},
+                    ],
+                }
+            ]
+        )
+        tiers = parse_pricing_tiers(html)
+        assert [(t.time_label, t.currency, t.amount) for t in tiers] == [
+            ("09:00 - 22:00", "EUR", 0.47),
+            ("22:00 - 09:00", "EUR", 0.26),
+        ]
+        assert tiers[0].idle_fee_text is None
+        night = select_owner_rate_for_time(tiers, datetime(2026, 1, 1, 23, 30))
+        assert night is not None
+        assert night.amount == pytest.approx(0.26)
+
     def test_parses_time_windowed_owner_tier(self) -> None:
         """Ein Tier mit mehreren zeitbasierten Rate-Windows wird vollständig geparst."""
         html = _charger_pricing_html(
@@ -47,7 +72,7 @@ class TestParsePricingTiers:
             ]
         )
         tiers = parse_pricing_tiers(html)
-        assert len(tiers) == 2  # noqa: PLR2004 - 2 price windows in the fixture
+        assert len(tiers) == 2
         peak, offpeak = tiers
         assert peak.tier_label == "Charging Fees for Tesla Owner"
         assert peak.time_label == "4:00 PM - 8:00 PM"
